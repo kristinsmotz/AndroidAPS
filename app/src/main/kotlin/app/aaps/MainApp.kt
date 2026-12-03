@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.LocaleList
+import android.provider.Settings
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import app.aaps.core.data.configuration.Constants
@@ -498,6 +499,10 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
                 appScope.launch {
                     persistenceLayer.insertVersionChangeIfChanged(config.VERSION_NAME, BuildConfig.VERSION_CODE, gitRemote, commitHash)
                 }
+                val deviceName = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+                    ?.takeIf { it.isNotBlank() } ?: Build.MODEL
+                val deviceInfo = if (deviceName == Build.MODEL) Build.MODEL else "$deviceName - ${Build.MODEL}"
+
                 // log app start
                 if (preferences.get(BooleanKey.NsClientLogAppStart))
                     appScope.launch {
@@ -505,7 +510,7 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
                             therapyEvent = TE(
                                 timestamp = dateUtil.now(),
                                 type = TE.Type.NOTE,
-                                note = rh.gs(InterfacesR.string.values_with_dash, rh.gs(CoreUiR.string.androidaps_start), "${Build.MANUFACTURER} ${Build.MODEL}"),
+                                note = rh.gs(InterfacesR.string.values_with_dash, rh.gs(CoreUiR.string.androidaps_start), deviceInfo),
                                 glucoseUnit = GlucoseUnit.MGDL
                             ),
                             action = Action.START_AAPS,
